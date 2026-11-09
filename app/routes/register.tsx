@@ -5,6 +5,7 @@ import {
   createAccount,
   createSession,
   getCurrentUser,
+  safeRedirect,
   sessionCookie,
   validateRegistration,
 } from "~/.server/auth";
@@ -20,8 +21,9 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  if (await getCurrentUser(request)) throw redirect("/");
-  return null;
+  const redirectTo = safeRedirect(new URL(request.url).searchParams.get("redirectTo"));
+  if (await getCurrentUser(request)) throw redirect(redirectTo);
+  return { redirectTo };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -31,6 +33,8 @@ export async function action({ request }: Route.ActionArgs) {
     name: String(form.get("name") ?? "").trim(),
     password: String(form.get("password") ?? ""),
   };
+
+  const redirectTo = safeRedirect(String(form.get("redirectTo") ?? ""));
 
   const errors = validateRegistration(values);
   if (errors) {
@@ -56,12 +60,12 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   const token = await createSession(userId);
-  return redirect("/", {
+  return redirect(redirectTo, {
     headers: { "Set-Cookie": await sessionCookie.serialize(token) },
   });
 }
 
-export default function Register({ actionData }: Route.ComponentProps) {
+export default function Register({ loaderData, actionData }: Route.ComponentProps) {
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
   const errors: FormErrors | undefined = actionData?.errors;
@@ -80,6 +84,7 @@ export default function Register({ actionData }: Route.ComponentProps) {
       }
     >
       <Form method="post" className="space-y-6" noValidate>
+        <input type="hidden" name="redirectTo" value={loaderData.redirectTo} />
         <div>
           <label htmlFor="name" className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink/70">
             Name <span className="normal-case tracking-normal text-ink/40">(optional)</span>

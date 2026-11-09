@@ -1,5 +1,6 @@
-import { Link } from "react-router";
+import { Form, Link } from "react-router";
 import type { Route } from "./+types/home";
+import { getCurrentUser } from "~/.server/auth";
 
 export function meta({ }: Route.MetaArgs) {
   return [
@@ -18,9 +19,11 @@ export function meta({ }: Route.MetaArgs) {
   ];
 }
 
-export function loader() {
+export async function loader({ request }: Route.LoaderArgs) {
+  const user = await getCurrentUser(request);
   return {
     issue: { number: "No. 01", season: "Spring 2026" },
+    user: user ? { label: user.name ?? user.email } : null,
   };
 }
 
@@ -164,7 +167,7 @@ const formats = [
 /* -------------------------------------------------------------------------- */
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { issue } = loaderData;
+  const { issue, user } = loaderData;
 
   return (
     <main className="min-h-screen bg-ivory text-ink font-sans antialiased">
@@ -186,7 +189,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <a href="#explore" className="transition hover:text-burgundy">Explore</a>
             <a href="#departments" className="transition hover:text-burgundy">Departments</a>
             <a href="#collections" className="transition hover:text-burgundy">Collections</a>
-            <a href="#courses" className="transition hover:text-burgundy">Courses</a>
+            <a href="/courses" className="transition hover:text-burgundy">Courses</a>
             <a href="#experiments" className="transition hover:text-burgundy">Experiments</a>
             <a href="#about" className="transition hover:text-burgundy">About</a>
           </nav>
@@ -195,18 +198,36 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <span className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-muted lg:inline">
               {issue.number} · {issue.season}
             </span>
-            <Link
-              to="/login"
-              className="text-[13px] text-ink/75 transition hover:text-burgundy"
-            >
-              Sign in
-            </Link>
-            <Link
-              to="/register"
-              className="hidden border border-ink px-4 py-2 text-[13px] text-ink transition hover:border-burgundy hover:bg-burgundy hover:text-ivory sm:inline-flex"
-            >
-              Create account
-            </Link>
+            {user ? (
+              <>
+                <span className="hidden text-[13px] text-ink/75 sm:inline">
+                  {user.label}
+                </span>
+                <Form method="post" action="/logout">
+                  <button
+                    type="submit"
+                    className="text-[13px] text-ink/75 transition hover:text-burgundy"
+                  >
+                    Sign out
+                  </button>
+                </Form>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="text-[13px] text-ink/75 transition hover:text-burgundy"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  to="/register"
+                  className="hidden border border-ink px-4 py-2 text-[13px] text-ink transition hover:border-burgundy hover:bg-burgundy hover:text-ivory sm:inline-flex"
+                >
+                  Create account
+                </Link>
+              </>
+            )}
             <button
               aria-label="Search"
               className="text-ink/70 transition hover:text-burgundy"
@@ -609,7 +630,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 <li><a href="#explore" className="transition hover:opacity-100 hover:text-ivory">Library</a></li>
                 <li><a href="#departments" className="transition hover:opacity-100 hover:text-ivory">Departments</a></li>
                 <li><a href="#collections" className="transition hover:opacity-100 hover:text-ivory">Collections</a></li>
-                <li><a href="#courses" className="transition hover:opacity-100 hover:text-ivory">Courses</a></li>
+                <li><a href="/courses" className="transition hover:opacity-100 hover:text-ivory">Courses</a></li>
                 <li><a href="#experiments" className="transition hover:opacity-100 hover:text-ivory">Experiments</a></li>
               </ul>
             </div>

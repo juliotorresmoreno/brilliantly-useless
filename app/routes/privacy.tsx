@@ -74,6 +74,12 @@ export default function Privacy() {
               about your account if needed.
             </p>
             <p className="mt-4">
+              <strong className="font-medium text-ink">Course enrollments.</strong>{" "}
+              When you enroll in a course we record which course you joined and
+              when. You can leave a course at any time, which removes that
+              record.
+            </p>
+            <p className="mt-4">
               The site has no comment, contact or checkout forms. If we add
               features that collect other information, this policy will be
               updated before they go live.

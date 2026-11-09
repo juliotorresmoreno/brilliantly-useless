@@ -4,6 +4,7 @@ import {
   checkCredentials,
   createSession,
   getCurrentUser,
+  safeRedirect,
   sessionCookie,
 } from "~/.server/auth";
 import {
@@ -18,14 +19,16 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  if (await getCurrentUser(request)) throw redirect("/");
-  return null;
+  const redirectTo = safeRedirect(new URL(request.url).searchParams.get("redirectTo"));
+  if (await getCurrentUser(request)) throw redirect(redirectTo);
+  return { redirectTo };
 }
 
 export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
+  const redirectTo = safeRedirect(String(form.get("redirectTo") ?? ""));
 
   if (!email || !password) {
     return data(
@@ -44,12 +47,12 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   const token = await createSession(userId);
-  return redirect("/", {
+  return redirect(redirectTo, {
     headers: { "Set-Cookie": await sessionCookie.serialize(token) },
   });
 }
 
-export default function Login({ actionData }: Route.ComponentProps) {
+export default function Login({ loaderData, actionData }: Route.ComponentProps) {
   const navigation = useNavigation();
   const submitting = navigation.state === "submitting";
 
@@ -67,6 +70,7 @@ export default function Login({ actionData }: Route.ComponentProps) {
       }
     >
       <Form method="post" className="space-y-6" noValidate>
+        <input type="hidden" name="redirectTo" value={loaderData.redirectTo} />
         <div>
           <label htmlFor="email" className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink/70">
             Email

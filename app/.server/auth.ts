@@ -20,6 +20,14 @@ export const sessionCookie = createCookie("bu_session", {
   maxAge: SESSION_MAX_AGE,
 });
 
+/** Only allow same-site relative paths, to prevent open redirects. */
+export function safeRedirect(value: string | null): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
+    return "/";
+  }
+  return value;
+}
+
 export type CurrentUser = { id: string; email: string; name: string | null };
 
 /* -------------------------------------------------------------------------- */
